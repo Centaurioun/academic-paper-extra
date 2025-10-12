@@ -26,12 +26,12 @@ A comprehensive tool that transforms academic papers into structured, AI-analyze
 - Progression: Analysis start → API call → structured data return → formatted display
 - Success criteria: JSON structure populated with title, authors, abstract, and summary fields
 
-**Multi-Format Export**
-- Functionality: Export analysis as PDF, JSON, Markdown, and CSV formats
-- Purpose: Provides flexibility for different use cases and downstream applications
-- Trigger: User selects export format and clicks download button
-- Progression: Format selection → generation → download trigger → file delivery
-- Success criteria: Generated files are properly formatted and contain all extracted data
+**Multi-Format Export Testing**
+- Functionality: Test all export formats (PDF, JSON, Markdown, CSV) with comprehensive sample data including Unicode characters
+- Purpose: Validates export functionality works correctly with complex academic content and special characters
+- Trigger: User clicks "Test All Export Formats" or loads sample data and tests individual formats
+- Progression: Sample data load → format generation → validation → success confirmation → file downloads
+- Success criteria: All four formats generate successfully with proper Unicode character support and complete data integrity
 
 **High-Quality PDF Generation**
 - Functionality: Create native, text-based PDF with proper text wrapping and Unicode font support
@@ -39,6 +39,13 @@ A comprehensive tool that transforms academic papers into structured, AI-analyze
 - Trigger: User clicks "Export as PDF" button
 - Progression: PDF generation → font embedding → text layout → character validation → download
 - Success criteria: PDF renders special characters correctly and passes Unicode test string validation
+
+**Export Format Validation**
+- Functionality: Comprehensive testing of all export formats with sample data containing complex academic content
+- Purpose: Ensures export reliability and proper handling of Unicode characters, mathematical symbols, and scientific notation
+- Trigger: Automated testing via "Test All Export Formats" button
+- Progression: Format iteration → generation validation → character support verification → success reporting
+- Success criteria: All formats (PDF, JSON, Markdown, CSV) export successfully with complete data integrity and proper character encoding
 
 ## Edge Case Handling
 
@@ -48,6 +55,9 @@ A comprehensive tool that transforms academic papers into structured, AI-analyze
 - **Empty extraction**: Handle PDFs with no extractable text or image-only content
 - **Long text content**: Automatic text wrapping and pagination in PDF exports
 - **Special characters**: Unicode font embedding to handle scientific notation and symbols
+- **Export failures**: Individual format error handling with specific error messages and retry options
+- **Concurrent exports**: Proper state management when testing multiple formats simultaneously
+- **Sample data persistence**: Reliable storage and retrieval of test data across sessions
 
 ## Design Direction
 

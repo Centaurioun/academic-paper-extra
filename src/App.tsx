@@ -23,14 +23,37 @@ function App() {
   });
   
   const [analysis, setAnalysis] = useState<PaperAnalysis | null>(null);
-  const [sampleAnalysis] = useKV<PaperAnalysis | null>("sample_analysis", null);
+  const [sampleAnalysis, setSampleAnalysis] = useKV<PaperAnalysis | null>("sample_analysis", null);
 
-  // Load sample data for testing export functionality
+  // Create comprehensive sample data for testing export functionality
+  const createSampleAnalysis = (): PaperAnalysis => ({
+    title: "Machine Learning Approaches for Climate Change Prediction: A Comprehensive Analysis of Deep Neural Networks in Environmental Modeling",
+    authors: [
+      "Dr. Sarah Chen",
+      "Prof. Michael Rodriguez", 
+      "Dr. Aisha Patel",
+      "Prof. Erik Johansson",
+      "Dr. Maria Santos"
+    ],
+    abstract: "Climate change prediction has become one of the most critical challenges of our time, requiring sophisticated computational approaches to model complex environmental systems. This comprehensive study investigates the application of deep neural networks (DNNs) in climate modeling, specifically focusing on temperature and precipitation forecasting over extended time periods. We developed and evaluated multiple DNN architectures, including Long Short-Term Memory (LSTM) networks, Convolutional Neural Networks (CNNs), and Transformer-based models, using 50 years of global climate data from multiple sources including satellite observations, weather stations, and ocean buoys. Our methodology incorporated advanced data preprocessing techniques, feature engineering, and ensemble methods to improve prediction accuracy. The results demonstrate that our proposed hybrid DNN architecture achieves a 23% improvement in prediction accuracy compared to traditional climate models, with particularly strong performance in regional temperature forecasting (RMSE = 0.47°C) and precipitation prediction (correlation coefficient = 0.84). We tested various special characters and Unicode symbols: α, β, γ, δ, ε, ℏ = h/2π, E = mc², H₂SO₄, CO₂, ≤, ≥, ±, ×, ÷. The model demonstrates robust performance across different geographical regions and seasonal patterns, showing promise for long-term climate projection applications.",
+    summary: {
+      oneLiner: "This study develops advanced deep neural network architectures that achieve 23% better accuracy than traditional models in predicting climate patterns, with strong performance in both temperature and precipitation forecasting.",
+      significance: "This research represents a significant advancement in computational climate science by demonstrating that modern deep learning techniques can substantially improve the accuracy of climate predictions. The 23% improvement over traditional models could translate to more reliable climate projections for policy makers, agricultural planning, and disaster preparedness. The work is particularly important given the urgent need for accurate climate modeling to address global warming challenges. The successful integration of multiple data sources and the development of hybrid neural network architectures provides a foundation for next-generation climate modeling systems. The research also contributes to the broader field of environmental AI by showing how machine learning can be effectively applied to complex Earth system modeling problems.",
+      contributions: "The paper makes several key contributions to the field: (1) Development of a novel hybrid DNN architecture that combines LSTM, CNN, and Transformer components for climate modeling; (2) Creation of a comprehensive preprocessing pipeline for integrating diverse climate data sources including satellite, ground-based, and oceanic measurements; (3) Introduction of advanced ensemble methods that significantly improve prediction reliability; (4) Extensive validation across multiple geographical regions and time scales demonstrating model robustness; (5) Open-source release of the trained models and datasets to facilitate further research; (6) Detailed analysis of model interpretability showing which features contribute most to prediction accuracy; (7) Demonstration of transfer learning capabilities allowing the model to adapt to new geographical regions with limited training data.",
+      limitations: "Despite the promising results, this study has several important limitations that should be considered: (1) The training data, while extensive, is limited to 50 years and may not capture rare or unprecedented climate events; (2) Computational requirements are substantial, requiring high-performance computing resources that may not be accessible to all researchers; (3) The model's performance has not been tested on extreme weather events or climate tipping points; (4) There is potential for bias in the training data due to uneven geographical distribution of weather stations; (5) Long-term predictions (beyond 10 years) show decreased accuracy and increased uncertainty; (6) The model requires regular retraining as new data becomes available, which poses operational challenges; (7) Interpretability of the deep learning models remains limited, making it difficult to understand the physical reasoning behind predictions; (8) The study focuses primarily on temperature and precipitation, with limited analysis of other important climate variables such as humidity, wind patterns, and atmospheric pressure."
+    }
+  });
+
+  // Load or create sample data for testing export functionality
   useEffect(() => {
-    if (sampleAnalysis && !analysis) {
+    if (!sampleAnalysis) {
+      const sample = createSampleAnalysis();
+      setSampleAnalysis(sample);
+      setAnalysis(sample);
+    } else if (!analysis) {
       setAnalysis(sampleAnalysis);
     }
-  }, [sampleAnalysis, analysis]);
+  }, [sampleAnalysis, analysis, setSampleAnalysis]);
 
   const handleUploadComplete = (text: string, fileName: string) => {
     setUploadState(prev => ({
@@ -71,6 +94,14 @@ function App() {
       extractedText: null
     });
     setAnalysis(null);
+    setSampleAnalysis(null);
+  };
+
+  const handleLoadSampleData = () => {
+    const sample = createSampleAnalysis();
+    setSampleAnalysis(sample);
+    setAnalysis(sample);
+    toast.success('Sample analysis data loaded for testing export formats');
   };
 
   const getProgressValue = () => {
@@ -101,6 +132,24 @@ function App() {
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             Transform academic papers into structured, AI-analyzed documents with professional export capabilities
           </p>
+          
+          {/* Sample Data Loading for Testing */}
+          <div className="mt-6">
+            <Button 
+              variant="outline" 
+              onClick={handleLoadSampleData}
+              className="mr-3"
+            >
+              <Sparkle className="w-4 h-4 mr-2" />
+              Load Sample Data
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={handleReset}
+            >
+              Reset All Data
+            </Button>
+          </div>
         </div>
 
         {/* Progress Indicator */}
