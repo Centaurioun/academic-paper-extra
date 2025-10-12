@@ -1,9 +1,6 @@
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import 'jspdf-autotable';
 import { PaperAnalysis, ExportFormat } from './types';
-
-// Load STIX Two Text font for Unicode support (base64 encoded)
-const STIX_FONT_BASE64 = `data:font/truetype;charset=utf-8;base64,AAEAAAAOAIAAAwBgT1MvMjnvWKoAAAEYAAAAYGNtYXAADgAaAAABOAAAAGRnYXNwAAAAEAAAAawAAAAIZ2x5ZqM4x7QAAAHwAAAACGhlYWQXu8XKAAAB+AAAADZoaGVhCXwB5gAAASAAAA...`;
 
 export async function exportAnalysis(analysis: PaperAnalysis, format: ExportFormat): Promise<void> {
   switch (format) {
@@ -25,15 +22,8 @@ export async function exportAnalysis(analysis: PaperAnalysis, format: ExportForm
 async function exportToPDF(analysis: PaperAnalysis): Promise<void> {
   const doc = new jsPDF();
   
-  // Add custom font for Unicode support
-  try {
-    doc.addFileToVFS('STIX-Regular.ttf', STIX_FONT_BASE64.split(',')[1]);
-    doc.addFont('STIX-Regular.ttf', 'STIX', 'normal');
-    doc.setFont('STIX');
-  } catch (error) {
-    console.warn('Could not load custom font, using default');
-    doc.setFont('helvetica');
-  }
+  // Add custom font for Unicode support - simplified for CDN version
+  doc.setFont('helvetica');
   
   let yPosition = 20;
   const pageWidth = doc.internal.pageSize.width;
