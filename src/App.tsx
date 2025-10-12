@@ -3,11 +3,12 @@ import { Toaster } from '@/components/ui/sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { Brain, FileText, Sparkle } from '@phosphor-icons/react';
+import { Brain, FileText, Sparkle, Bug } from '@phosphor-icons/react';
 import { PDFUpload } from '@/components/PDFUpload';
 import { AnalysisResults } from '@/components/AnalysisResults';
 import { ExportControls } from '@/components/ExportControls';
 import { analyzeAcademicPaper } from '@/lib/ai-analyzer';
+import { performDownloadTest } from '@/lib/download-test';
 import { PaperAnalysis, UploadState } from '@/lib/types';
 import { toast } from 'sonner';
 import { useKV } from '@github/spark/hooks';
@@ -104,6 +105,15 @@ function App() {
     toast.success('Sample analysis data loaded for testing export formats');
   };
 
+  const handleDebugDownloads = () => {
+    const result = performDownloadTest();
+    if (result) {
+      toast.success('Download test completed - check console for details');
+    } else {
+      toast.error('Download test failed - check console for errors');
+    }
+  };
+
   const getProgressValue = () => {
     if (analysis) return 100;
     if (uploadState.isAnalyzing) return 75;
@@ -146,8 +156,16 @@ function App() {
             <Button 
               variant="outline" 
               onClick={handleReset}
+              className="mr-3"
             >
               Reset All Data
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={handleDebugDownloads}
+            >
+              <Bug className="w-4 h-4 mr-2" />
+              Debug Downloads
             </Button>
           </div>
         </div>

@@ -18,6 +18,41 @@ const createFileName = (title: string): string => {
     .toLowerCase();
 };
 
+// Helper to trigger download with user gesture
+const triggerDownload = (blob: Blob, fileName: string) => {
+  try {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.style.display = 'none';
+    
+    // Ensure the element is added to DOM before clicking
+    document.body.appendChild(a);
+    
+    // Use requestAnimationFrame to ensure DOM is updated
+    requestAnimationFrame(() => {
+      try {
+        a.click();
+        console.log(`Download triggered for: ${fileName}`);
+      } catch (clickError) {
+        console.error('Click failed:', clickError);
+        // Fallback: try opening in new window
+        window.open(url, '_blank');
+      } finally {
+        // Clean up after a short delay
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 100);
+      }
+    });
+  } catch (error) {
+    console.error('Download trigger failed:', error);
+    throw new Error('Failed to trigger download');
+  }
+};
+
 // Helper to add a section to the PDF with proper text wrapping
 const addSection = (doc: jsPDF, title: string, content: string | string[], yPos: number): number => {
   // Check if we need a new page
@@ -73,7 +108,8 @@ const exportToPdf = (analysis: PaperAnalysis): void => {
     yPos = addSection(doc, "Limitations", analysis.summary.limitations, yPos);
 
     const fileName = createFileName(analysis.title);
-    doc.save(`${fileName}_analysis.pdf`);
+    const pdfBlob = doc.output('blob');
+    triggerDownload(pdfBlob, `${fileName}_analysis.pdf`);
   } catch (error) {
     console.error('PDF export error:', error);
     throw new Error('Failed to generate PDF. Please try again.');
@@ -88,15 +124,8 @@ const exportToJson = (analysis: PaperAnalysis): void => {
   try {
     const jsonContent = JSON.stringify(analysis, null, 2);
     const blob = new Blob([jsonContent], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
     const fileName = createFileName(analysis.title);
-    a.download = `${fileName}_analysis.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    triggerDownload(blob, `${fileName}_analysis.json`);
   } catch (error) {
     console.error('JSON export error:', error);
     throw new Error('Failed to generate JSON file. Please try again.');
@@ -132,15 +161,8 @@ ${analysis.summary.limitations}
 `;
 
     const blob = new Blob([mdContent], { type: 'text/markdown' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
     const fileName = createFileName(analysis.title);
-    a.download = `${fileName}_analysis.md`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    triggerDownload(blob, `${fileName}_analysis.md`);
   } catch (error) {
     console.error('Markdown export error:', error);
     throw new Error('Failed to generate Markdown file. Please try again.');
@@ -169,15 +191,8 @@ const exportToCsv = (analysis: PaperAnalysis): void => {
       .join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
     const fileName = createFileName(analysis.title);
-    a.download = `${fileName}_analysis.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    triggerDownload(blob, `${fileName}_analysis.csv`);
   } catch (error) {
     console.error('CSV export error:', error);
     throw new Error('Failed to generate CSV file. Please try again.');
@@ -189,23 +204,38 @@ export const exportAnalysis = async (analysis: PaperAnalysis, format: ExportForm
     throw new Error("No analysis result available to export.");
   }
 
+  // Validate analysis has all required fields
+  if (!analysis.title || !analysis.authors || !analysis.abstract || !analysis.summary) {
+    throw new Error("Analysis data is incomplete. Please regenerate the analysis.");
+  }
+
   try {
+    console.log(`Starting export for format: ${format}`);
+    
     switch (format) {
       case 'pdf':
         exportToPdf(analysis);
+        console.log('PDF export completed');
         break;
       case 'json':
         exportToJson(analysis);
+        console.log('JSON export completed');
         break;
       case 'markdown':
         exportToMarkdown(analysis);
+        console.log('Markdown export completed');
         break;
       case 'csv':
         exportToCsv(analysis);
+        console.log('CSV export completed');
         break;
       default:
         throw new Error(`Unsupported export format: ${format}`);
     }
+    
+    // Add a small delay to ensure download starts
+    await new Promise(resolve => setTimeout(resolve, 100));
+    
   } catch (error) {
     console.error(`Export failed for format ${format}:`, error);
     throw error;

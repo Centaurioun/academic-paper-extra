@@ -6,7 +6,9 @@ import {
   FilePdf, 
   FileText, 
   FileJs, 
-  Table 
+  Table,
+  CheckCircle,
+  Warning
 } from '@phosphor-icons/react';
 import { exportAnalysis } from '@/lib/export-utils';
 import { PaperAnalysis, ExportFormat } from '@/lib/types';
@@ -18,6 +20,28 @@ interface ExportControlsProps {
 
 export function ExportControls({ analysis }: ExportControlsProps) {
   const [exportingFormats, setExportingFormats] = useState<Set<ExportFormat>>(new Set());
+  const [exportResults, setExportResults] = useState<Map<ExportFormat, 'success' | 'error'>>(new Map());
+
+  const testDownloadSupport = () => {
+    try {
+      // Test if we can create download links
+      const testBlob = new Blob(['test'], { type: 'text/plain' });
+      const testUrl = URL.createObjectURL(testBlob);
+      const testLink = document.createElement('a');
+      testLink.href = testUrl;
+      testLink.download = 'test.txt';
+      
+      // Clean up
+      URL.revokeObjectURL(testUrl);
+      
+      console.log('Download support: Available');
+      return true;
+    } catch (error) {
+      console.error('Download support: Not available', error);
+      toast.error('Download functionality is not supported in this browser');
+      return false;
+    }
+  };
 
   const handleExport = async (format: ExportFormat) => {
     if (!analysis) {
@@ -25,14 +49,38 @@ export function ExportControls({ analysis }: ExportControlsProps) {
       return;
     }
 
+    if (!testDownloadSupport()) {
+      return;
+    }
+
     setExportingFormats(prev => new Set([...prev, format]));
+    setExportResults(prev => {
+      const newMap = new Map(prev);
+      newMap.delete(format); // Clear previous result
+      return newMap;
+    });
     
     try {
+      console.log(`Attempting export for format: ${format}`);
       await exportAnalysis(analysis, format);
+      
+      setExportResults(prev => {
+        const newMap = new Map(prev);
+        newMap.set(format, 'success');
+        return newMap;
+      });
+      
       toast.success(`Successfully exported as ${format.toUpperCase()}`);
     } catch (error) {
       console.error('Export error:', error);
       const errorMessage = error instanceof Error ? error.message : `Failed to export as ${format.toUpperCase()}`;
+      
+      setExportResults(prev => {
+        const newMap = new Map(prev);
+        newMap.set(format, 'error');
+        return newMap;
+      });
+      
       toast.error(errorMessage);
     } finally {
       setExportingFormats(prev => {
@@ -49,20 +97,44 @@ export function ExportControls({ analysis }: ExportControlsProps) {
       return;
     }
 
+    if (!testDownloadSupport()) {
+      return;
+    }
+
     const formats: ExportFormat[] = ['pdf', 'json', 'markdown', 'csv'];
     let successCount = 0;
     let errors: string[] = [];
+
+    // Clear previous results
+    setExportResults(new Map());
+
+    toast.info('Testing all export formats...');
 
     for (const format of formats) {
       setExportingFormats(prev => new Set([...prev, format]));
       
       try {
+        console.log(`Testing export format: ${format}`);
         await exportAnalysis(analysis, format);
+        
+        setExportResults(prev => {
+          const newMap = new Map(prev);
+          newMap.set(format, 'success');
+          return newMap;
+        });
+        
         successCount++;
         await new Promise(resolve => setTimeout(resolve, 500)); // Small delay between exports
       } catch (error) {
         console.error(`Export error for ${format}:`, error);
         const errorMessage = error instanceof Error ? error.message : `Failed to export as ${format.toUpperCase()}`;
+        
+        setExportResults(prev => {
+          const newMap = new Map(prev);
+          newMap.set(format, 'error');
+          return newMap;
+        });
+        
         errors.push(`${format.toUpperCase()}: ${errorMessage}`);
       } finally {
         setExportingFormats(prev => {
@@ -78,6 +150,16 @@ export function ExportControls({ analysis }: ExportControlsProps) {
     } else {
       toast.error(`${successCount}/${formats.length} formats exported successfully. Errors: ${errors.join(', ')}`);
     }
+  };
+
+  const getResultIcon = (format: ExportFormat) => {
+    const result = exportResults.get(format);
+    if (result === 'success') {
+      return <CheckCircle className="w-4 h-4 text-green-600" />;
+    } else if (result === 'error') {
+      return <Warning className="w-4 h-4 text-red-600" />;
+    }
+    return null;
   };
 
   const exportButtons = [
@@ -156,9 +238,12 @@ export function ExportControls({ analysis }: ExportControlsProps) {
                 <div className="flex items-center gap-2 w-full">
                   <Icon className="w-5 h-5" />
                   <span className="font-medium">{label}</span>
-                  {exportingFormats.has(format) && (
-                    <div className="ml-auto w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                  )}
+                  <div className="ml-auto flex items-center gap-2">
+                    {getResultIcon(format)}
+                    {exportingFormats.has(format) && (
+                      <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                    )}
+                  </div>
                 </div>
                 <p className="text-xs text-left opacity-70 font-normal">
                   {description}
