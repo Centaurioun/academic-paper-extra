@@ -20,6 +20,11 @@ export function ExportControls({ analysis }: ExportControlsProps) {
   const [exportingFormats, setExportingFormats] = useState<Set<ExportFormat>>(new Set());
 
   const handleExport = async (format: ExportFormat) => {
+    if (!analysis) {
+      toast.error('No analysis data available for export');
+      return;
+    }
+
     setExportingFormats(prev => new Set([...prev, format]));
     
     try {
@@ -27,7 +32,8 @@ export function ExportControls({ analysis }: ExportControlsProps) {
       toast.success(`Successfully exported as ${format.toUpperCase()}`);
     } catch (error) {
       console.error('Export error:', error);
-      toast.error(`Failed to export as ${format.toUpperCase()}`);
+      const errorMessage = error instanceof Error ? error.message : `Failed to export as ${format.toUpperCase()}`;
+      toast.error(errorMessage);
     } finally {
       setExportingFormats(prev => {
         const newSet = new Set([...prev]);

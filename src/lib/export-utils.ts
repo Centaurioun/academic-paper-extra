@@ -2,6 +2,13 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { PaperAnalysis, ExportFormat } from './types';
 
+// Extend jsPDF interface for AutoTable plugin
+declare module 'jspdf' {
+  interface jsPDF {
+    autoTable: (options: any) => jsPDF;
+  }
+}
+
 // Helper to safely create filename from title
 const createFileName = (title: string): string => {
   return title
@@ -39,33 +46,38 @@ const exportToPdf = (analysis: PaperAnalysis): void => {
     throw new Error("No analysis result available to export.");
   }
 
-  const doc = new jsPDF();
-  
-  // Title
-  doc.setFontSize(16);
-  doc.setFont('helvetica', 'bold');
-  const titleLines = doc.splitTextToSize(analysis.title, 180);
-  doc.text(titleLines, 15, 20);
-  
-  let yPos = 20 + (titleLines.length * 7) + 8;
+  try {
+    const doc = new jsPDF();
+    
+    // Title
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    const titleLines = doc.splitTextToSize(analysis.title, 180);
+    doc.text(titleLines, 15, 20);
+    
+    let yPos = 20 + (titleLines.length * 7) + 8;
 
-  // Authors
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'italic');
-  const authorText = analysis.authors.join(', ');
-  const authorLines = doc.splitTextToSize(authorText, 180);
-  doc.text(authorLines, 15, yPos);
-  yPos += (authorLines.length * 5) + 15;
-  
-  // Sections
-  yPos = addSection(doc, "Abstract", analysis.abstract, yPos);
-  yPos = addSection(doc, "One-Liner Summary", analysis.summary.oneLiner, yPos);
-  yPos = addSection(doc, "Significance", analysis.summary.significance, yPos);
-  yPos = addSection(doc, "Contributions", analysis.summary.contributions, yPos);
-  yPos = addSection(doc, "Limitations", analysis.summary.limitations, yPos);
+    // Authors
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'italic');
+    const authorText = analysis.authors.join(', ');
+    const authorLines = doc.splitTextToSize(authorText, 180);
+    doc.text(authorLines, 15, yPos);
+    yPos += (authorLines.length * 5) + 15;
+    
+    // Sections
+    yPos = addSection(doc, "Abstract", analysis.abstract, yPos);
+    yPos = addSection(doc, "One-Liner Summary", analysis.summary.oneLiner, yPos);
+    yPos = addSection(doc, "Significance", analysis.summary.significance, yPos);
+    yPos = addSection(doc, "Contributions", analysis.summary.contributions, yPos);
+    yPos = addSection(doc, "Limitations", analysis.summary.limitations, yPos);
 
-  const fileName = createFileName(analysis.title);
-  doc.save(`${fileName}_analysis.pdf`);
+    const fileName = createFileName(analysis.title);
+    doc.save(`${fileName}_analysis.pdf`);
+  } catch (error) {
+    console.error('PDF export error:', error);
+    throw new Error('Failed to generate PDF. Please try again.');
+  }
 };
 
 const exportToJson = (analysis: PaperAnalysis): void => {
@@ -73,15 +85,22 @@ const exportToJson = (analysis: PaperAnalysis): void => {
     throw new Error("No analysis result available to export.");
   }
 
-  const jsonContent = JSON.stringify(analysis, null, 2);
-  const blob = new Blob([jsonContent], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  const fileName = createFileName(analysis.title);
-  a.download = `${fileName}_analysis.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  try {
+    const jsonContent = JSON.stringify(analysis, null, 2);
+    const blob = new Blob([jsonContent], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const fileName = createFileName(analysis.title);
+    a.download = `${fileName}_analysis.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    console.error('JSON export error:', error);
+    throw new Error('Failed to generate JSON file. Please try again.');
+  }
 };
 
 const exportToMarkdown = (analysis: PaperAnalysis): void => {
@@ -89,7 +108,8 @@ const exportToMarkdown = (analysis: PaperAnalysis): void => {
     throw new Error("No analysis result available to export.");
   }
 
-  const mdContent = `# ${analysis.title}
+  try {
+    const mdContent = `# ${analysis.title}
 
 **Authors:** ${analysis.authors.join(', ')}
 
@@ -111,14 +131,20 @@ ${analysis.summary.contributions}
 ${analysis.summary.limitations}
 `;
 
-  const blob = new Blob([mdContent], { type: 'text/markdown' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  const fileName = createFileName(analysis.title);
-  a.download = `${fileName}_analysis.md`;
-  a.click();
-  URL.revokeObjectURL(url);
+    const blob = new Blob([mdContent], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const fileName = createFileName(analysis.title);
+    a.download = `${fileName}_analysis.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    console.error('Markdown export error:', error);
+    throw new Error('Failed to generate Markdown file. Please try again.');
+  }
 };
 
 const exportToCsv = (analysis: PaperAnalysis): void => {
@@ -126,29 +152,36 @@ const exportToCsv = (analysis: PaperAnalysis): void => {
     throw new Error("No analysis result available to export.");
   }
 
-  const csvRows = [
-    ['Field', 'Content'],
-    ['Title', analysis.title],
-    ['Authors', analysis.authors.join('; ')],
-    ['Abstract', analysis.abstract],
-    ['One-Liner Summary', analysis.summary.oneLiner],
-    ['Significance', analysis.summary.significance],
-    ['Contributions', analysis.summary.contributions],
-    ['Limitations', analysis.summary.limitations]
-  ];
+  try {
+    const csvRows = [
+      ['Field', 'Content'],
+      ['Title', analysis.title],
+      ['Authors', analysis.authors.join('; ')],
+      ['Abstract', analysis.abstract],
+      ['One-Liner Summary', analysis.summary.oneLiner],
+      ['Significance', analysis.summary.significance],
+      ['Contributions', analysis.summary.contributions],
+      ['Limitations', analysis.summary.limitations]
+    ];
 
-  const csvContent = csvRows
-    .map(row => row.map(cell => `"${cell.replace(/"/g, '""')}"`).join(','))
-    .join('\n');
+    const csvContent = csvRows
+      .map(row => row.map(cell => `"${cell.replace(/"/g, '""')}"`).join(','))
+      .join('\n');
 
-  const blob = new Blob([csvContent], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  const fileName = createFileName(analysis.title);
-  a.download = `${fileName}_analysis.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const fileName = createFileName(analysis.title);
+    a.download = `${fileName}_analysis.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    console.error('CSV export error:', error);
+    throw new Error('Failed to generate CSV file. Please try again.');
+  }
 };
 
 export const exportAnalysis = async (analysis: PaperAnalysis, format: ExportFormat): Promise<void> => {

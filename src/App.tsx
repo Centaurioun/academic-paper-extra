@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,6 +10,7 @@ import { ExportControls } from '@/components/ExportControls';
 import { analyzeAcademicPaper } from '@/lib/ai-analyzer';
 import { PaperAnalysis, UploadState } from '@/lib/types';
 import { toast } from 'sonner';
+import { useKV } from '@github/spark/hooks';
 
 function App() {
   const [uploadState, setUploadState] = useState<UploadState>({
@@ -22,6 +23,14 @@ function App() {
   });
   
   const [analysis, setAnalysis] = useState<PaperAnalysis | null>(null);
+  const [sampleAnalysis] = useKV<PaperAnalysis | null>("sample_analysis", null);
+
+  // Load sample data for testing export functionality
+  useEffect(() => {
+    if (sampleAnalysis && !analysis) {
+      setAnalysis(sampleAnalysis);
+    }
+  }, [sampleAnalysis, analysis]);
 
   const handleUploadComplete = (text: string, fileName: string) => {
     setUploadState(prev => ({
