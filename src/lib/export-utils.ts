@@ -35,6 +35,10 @@ const addSection = (doc: jsPDF, title: string, content: string | string[], yPos:
 };
 
 const exportToPdf = (analysis: PaperAnalysis): void => {
+  if (!analysis) {
+    throw new Error("No analysis result available to export.");
+  }
+
   const doc = new jsPDF();
   
   // Title
@@ -65,6 +69,10 @@ const exportToPdf = (analysis: PaperAnalysis): void => {
 };
 
 const exportToJson = (analysis: PaperAnalysis): void => {
+  if (!analysis) {
+    throw new Error("No analysis result available to export.");
+  }
+
   const jsonContent = JSON.stringify(analysis, null, 2);
   const blob = new Blob([jsonContent], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -77,6 +85,10 @@ const exportToJson = (analysis: PaperAnalysis): void => {
 };
 
 const exportToMarkdown = (analysis: PaperAnalysis): void => {
+  if (!analysis) {
+    throw new Error("No analysis result available to export.");
+  }
+
   const mdContent = `# ${analysis.title}
 
 **Authors:** ${analysis.authors.join(', ')}
@@ -110,6 +122,10 @@ ${analysis.summary.limitations}
 };
 
 const exportToCsv = (analysis: PaperAnalysis): void => {
+  if (!analysis) {
+    throw new Error("No analysis result available to export.");
+  }
+
   const csvRows = [
     ['Field', 'Content'],
     ['Title', analysis.title],
@@ -136,20 +152,29 @@ const exportToCsv = (analysis: PaperAnalysis): void => {
 };
 
 export const exportAnalysis = async (analysis: PaperAnalysis, format: ExportFormat): Promise<void> => {
-  switch (format) {
-    case 'pdf':
-      exportToPdf(analysis);
-      break;
-    case 'json':
-      exportToJson(analysis);
-      break;
-    case 'markdown':
-      exportToMarkdown(analysis);
-      break;
-    case 'csv':
-      exportToCsv(analysis);
-      break;
-    default:
-      throw new Error(`Unsupported export format: ${format}`);
+  if (!analysis) {
+    throw new Error("No analysis result available to export.");
+  }
+
+  try {
+    switch (format) {
+      case 'pdf':
+        exportToPdf(analysis);
+        break;
+      case 'json':
+        exportToJson(analysis);
+        break;
+      case 'markdown':
+        exportToMarkdown(analysis);
+        break;
+      case 'csv':
+        exportToCsv(analysis);
+        break;
+      default:
+        throw new Error(`Unsupported export format: ${format}`);
+    }
+  } catch (error) {
+    console.error(`Export failed for format ${format}:`, error);
+    throw error;
   }
 };
