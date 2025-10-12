@@ -2,156 +2,154 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { PaperAnalysis, ExportFormat } from './types';
 
-export async function exportAnalysis(analysis: PaperAnalysis, format: ExportFormat): Promise<void> {
+// Helper to safely create filename from title
+const createFileName = (title: string): string => {
+  return title
+    .slice(0, 50)
+    .replace(/[^a-zA-Z0-9\s]/g, '')
+    .replace(/\s+/g, '_')
+    .toLowerCase();
+};
+
+// Helper to add a section to the PDF with proper text wrapping
+const addSection = (doc: jsPDF, title: string, content: string | string[], yPos: number): number => {
+  // Check if we need a new page
+  if (yPos > 250) {
+    doc.addPage();
+    yPos = 20;
+  }
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.text(title, 15, yPos);
+  yPos += 8;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  const text = Array.isArray(content) ? content.join(', ') : content;
+  const splitText = doc.splitTextToSize(text, 180); // 180mm width
+  doc.text(splitText, 15, yPos);
+  
+  yPos += (splitText.length * 5) + 12;
+  return yPos;
+};
+
+const exportToPdf = (analysis: PaperAnalysis): void => {
+  const doc = new jsPDF();
+  
+  // Title
+  doc.setFontSize(16);
+  doc.setFont('helvetica', 'bold');
+  const titleLines = doc.splitTextToSize(analysis.title, 180);
+  doc.text(titleLines, 15, 20);
+  
+  let yPos = 20 + (titleLines.length * 7) + 8;
+
+  // Authors
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'italic');
+  const authorText = analysis.authors.join(', ');
+  const authorLines = doc.splitTextToSize(authorText, 180);
+  doc.text(authorLines, 15, yPos);
+  yPos += (authorLines.length * 5) + 15;
+  
+  // Sections
+  yPos = addSection(doc, "Abstract", analysis.abstract, yPos);
+  yPos = addSection(doc, "One-Liner Summary", analysis.summary.oneLiner, yPos);
+  yPos = addSection(doc, "Significance", analysis.summary.significance, yPos);
+  yPos = addSection(doc, "Contributions", analysis.summary.contributions, yPos);
+  yPos = addSection(doc, "Limitations", analysis.summary.limitations, yPos);
+
+  const fileName = createFileName(analysis.title);
+  doc.save(`${fileName}_analysis.pdf`);
+};
+
+const exportToJson = (analysis: PaperAnalysis): void => {
+  const jsonContent = JSON.stringify(analysis, null, 2);
+  const blob = new Blob([jsonContent], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const fileName = createFileName(analysis.title);
+  a.download = `${fileName}_analysis.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+const exportToMarkdown = (analysis: PaperAnalysis): void => {
+  const mdContent = `# ${analysis.title}
+
+**Authors:** ${analysis.authors.join(', ')}
+
+---
+
+## Abstract
+${analysis.abstract}
+
+## One-Liner Summary
+${analysis.summary.oneLiner}
+
+## Significance
+${analysis.summary.significance}
+
+## Contributions
+${analysis.summary.contributions}
+
+## Limitations
+${analysis.summary.limitations}
+`;
+
+  const blob = new Blob([mdContent], { type: 'text/markdown' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const fileName = createFileName(analysis.title);
+  a.download = `${fileName}_analysis.md`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+const exportToCsv = (analysis: PaperAnalysis): void => {
+  const csvRows = [
+    ['Field', 'Content'],
+    ['Title', analysis.title],
+    ['Authors', analysis.authors.join('; ')],
+    ['Abstract', analysis.abstract],
+    ['One-Liner Summary', analysis.summary.oneLiner],
+    ['Significance', analysis.summary.significance],
+    ['Contributions', analysis.summary.contributions],
+    ['Limitations', analysis.summary.limitations]
+  ];
+
+  const csvContent = csvRows
+    .map(row => row.map(cell => `"${cell.replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const fileName = createFileName(analysis.title);
+  a.download = `${fileName}_analysis.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+export const exportAnalysis = async (analysis: PaperAnalysis, format: ExportFormat): Promise<void> => {
   switch (format) {
     case 'pdf':
-      await exportToPDF(analysis);
+      exportToPdf(analysis);
       break;
     case 'json':
-      exportToJSON(analysis);
+      exportToJson(analysis);
       break;
     case 'markdown':
       exportToMarkdown(analysis);
       break;
     case 'csv':
-      exportToCSV(analysis);
+      exportToCsv(analysis);
       break;
+    default:
+      throw new Error(`Unsupported export format: ${format}`);
   }
-}
-
-async function exportToPDF(analysis: PaperAnalysis): Promise<void> {
-  const doc = new jsPDF();
-  
-  // Add custom font for Unicode support - simplified for CDN version
-  doc.setFont('helvetica');
-  
-  let yPosition = 20;
-  const pageWidth = doc.internal.pageSize.width;
-  const margin = 20;
-  const maxWidth = pageWidth - (margin * 2);
-
-  // Title
-  doc.setFontSize(16);
-  doc.setFont('helvetica', 'bold');
-  const titleLines = doc.splitTextToSize(analysis.title, maxWidth);
-  doc.text(titleLines, margin, yPosition);
-  yPosition += titleLines.length * 8 + 10;
-
-  // Authors
-  doc.setFontSize(12);
-  doc.setFont('helvetica', 'bold');
-  doc.text('Authors:', margin, yPosition);
-  yPosition += 8;
-  
-  doc.setFont('helvetica', 'normal');
-  const authorsText = analysis.authors.join(', ');
-  const authorLines = doc.splitTextToSize(authorsText, maxWidth);
-  doc.text(authorLines, margin, yPosition);
-  yPosition += authorLines.length * 6 + 10;
-
-  // Abstract
-  doc.setFont('helvetica', 'bold');
-  doc.text('Abstract:', margin, yPosition);
-  yPosition += 8;
-  
-  doc.setFont('helvetica', 'normal');
-  const abstractLines = doc.splitTextToSize(analysis.abstract, maxWidth);
-  doc.text(abstractLines, margin, yPosition);
-  yPosition += abstractLines.length * 6 + 10;
-
-  // Summary sections
-  const summaryEntries = [
-    { title: 'One-Line Summary', content: analysis.summary.oneLiner },
-    { title: 'Significance', content: analysis.summary.significance },
-    { title: 'Contributions', content: analysis.summary.contributions },
-    { title: 'Limitations', content: analysis.summary.limitations }
-  ];
-
-  for (const entry of summaryEntries) {
-    // Check if we need a new page
-    if (yPosition > 250) {
-      doc.addPage();
-      yPosition = 20;
-    }
-
-    doc.setFont('helvetica', 'bold');
-    doc.text(entry.title + ':', margin, yPosition);
-    yPosition += 8;
-    
-    doc.setFont('helvetica', 'normal');
-    const contentLines = doc.splitTextToSize(entry.content, maxWidth);
-    doc.text(contentLines, margin, yPosition);
-    yPosition += contentLines.length * 6 + 10;
-  }
-
-  // Test Unicode characters
-  yPosition += 10;
-  if (yPosition > 250) {
-    doc.addPage();
-    yPosition = 20;
-  }
-  
-  doc.setFont('helvetica', 'bold');
-  doc.text('Unicode Test:', margin, yPosition);
-  yPosition += 8;
-  
-  doc.setFont('helvetica', 'normal');
-  const testString = '≤ ≥ α β γ δ ε ζ η θ ι κ λ μ ν ξ ο π ρ σ τ υ φ χ ψ ω ± × ÷ H₂SO₄, CO₂, NH₃, C₆H₁₂O₆, E = mc², ℏ = h/2π';
-  const testLines = doc.splitTextToSize(testString, maxWidth);
-  doc.text(testLines, margin, yPosition);
-
-  // Download the PDF
-  doc.save(`${analysis.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_analysis.pdf`);
-}
-
-function exportToJSON(analysis: PaperAnalysis): void {
-  const jsonString = JSON.stringify(analysis, null, 2);
-  downloadFile(jsonString, 'application/json', `${getFileName(analysis.title)}_analysis.json`);
-}
-
-function exportToMarkdown(analysis: PaperAnalysis): void {
-  let markdown = `# ${analysis.title}\n\n`;
-  markdown += `**Authors:** ${analysis.authors.join(', ')}\n\n`;
-  markdown += `## Abstract\n\n${analysis.abstract}\n\n`;
-  markdown += `## One-Line Summary\n\n${analysis.summary.oneLiner}\n\n`;
-  markdown += `## Significance\n\n${analysis.summary.significance}\n\n`;
-  markdown += `## Contributions\n\n${analysis.summary.contributions}\n\n`;
-  markdown += `## Limitations\n\n${analysis.summary.limitations}\n\n`;
-  
-  downloadFile(markdown, 'text/markdown', `${getFileName(analysis.title)}_analysis.md`);
-}
-
-function exportToCSV(analysis: PaperAnalysis): void {
-  const csvData = [
-    ['Field', 'Content'],
-    ['Title', analysis.title],
-    ['Authors', analysis.authors.join('; ')],
-    ['Abstract', analysis.abstract],
-    ['One-Line Summary', analysis.summary.oneLiner],
-    ['Significance', analysis.summary.significance],
-    ['Contributions', analysis.summary.contributions],
-    ['Limitations', analysis.summary.limitations]
-  ];
-  
-  const csvString = csvData.map(row => 
-    row.map(cell => `"${cell.replace(/"/g, '""')}"`).join(',')
-  ).join('\n');
-  
-  downloadFile(csvString, 'text/csv', `${getFileName(analysis.title)}_analysis.csv`);
-}
-
-function downloadFile(content: string, mimeType: string, filename: string): void {
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
-
-function getFileName(title: string): string {
-  return title.replace(/[^a-z0-9]/gi, '_').toLowerCase();
-}
+};
